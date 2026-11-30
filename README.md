@@ -132,18 +132,28 @@ this is a local installation, not a notarized distribution workflow.
 
 Replacing an existing installation requires confirmation. Only installation
 commands request sudo when `/Applications` is not writable. The previous app is
-retained as `previous.app` inside a unique hidden
-`/Applications/.TmuxAgentWatch-install.*` directory, whose exact path is printed.
-If placement fails after moving the old app aside, the script attempts to restore
-it. Keep the backup until the new app works, then optionally remove that printed
-directory to reclaim space; elevated installs may require sudo for backup access.
-Backups are retained on each replacement, not automatically pruned. App settings
-are not deleted; macOS may ask you to reauthorize Accessibility after a signing
+moved aside as `previous.app` inside a unique hidden
+`/Applications/.TmuxAgentWatch-install.*` directory while the new one is placed.
+If placement fails, the script attempts to restore it; if the run fails with both
+copies present, the old one is kept and its path is printed. After a successful
+installation the old app is deleted, so rolling back means rebuilding an earlier
+commit.
+
+Since 2026-11-30 the script no longer keeps a backup after success, so that no
+second launchable copy accumulates under `/Applications` on each install. The
+Release build product in DerivedData is left in place; the Spotlight app list
+shows it as a duplicate "Tmux Agent Watch" entry even with `~/Library/Developer`
+excluded from Spotlight indexing. Unregistering it from Launch Services does not
+help: the Spotlight process re-registers it within seconds (observed on macOS
+27.2.1). Where Spotlight keeps that path is not yet known.
+
+App settings are not deleted; macOS may ask you to reauthorize Accessibility after a signing
 change.
 
 Script validation: Bash syntax, ShellCheck, help/argument handling, and the
 missing-Xcode preflight are checked without installing or launching the app.
-Actual replacement and rollback have not been exercised against `/Applications`.
+Actual replacement, rollback, and the backup removal added on
+2026-11-30 have not been exercised against `/Applications`.
 
 ### Build warning cleanup
 

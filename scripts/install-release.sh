@@ -7,7 +7,7 @@ usage() {
         'Usage: scripts/install-release.sh [--help]' \
         'Build Release and install /Applications/Tmux Agent Watch.app.' \
         'Quit all copies first, including the app running under Xcode.' \
-        'Replacement requires confirmation and retains a backup. No app is launched.'
+        'Replacement requires confirmation; the old app is removed on success. No app is launched.'
 }
 
 if [[ $# -gt 0 ]]; then
@@ -75,7 +75,7 @@ if [[ -e "$destination" ]]; then
     [[ -d "$destination" ]] || fail "Not an application directory: $destination"
     [[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$destination/Contents/Info.plist") == "$bundle_id" ]] \
         || fail 'The installed bundle has an unexpected identifier; leaving it unchanged.'
-    printf 'Replace %s and retain a backup? [y/N] ' "$destination"
+    printf 'Replace %s? [y/N] ' "$destination"
     answer=''
     IFS= read -r answer || true
     case $answer in
@@ -106,10 +106,12 @@ cleanup() {
                     return 1
                 fi
                 printf 'Restored the previous installation.\n' >&2
-            else
-                printf 'Previous installation retained at %s/previous.app\n' "$staging"
+            elif [[ $status -ne 0 ]]; then
+                printf 'Previous installation retained at %s/previous.app\n' "$staging" >&2
                 return "$status"
             fi
+            # Installed successfully: drop the old app instead of leaving a
+            # second launchable copy under /Applications.
         fi
         as_installer /bin/rm -rf -- "$staging" || printf 'Could not remove staging directory: %s\n' "$staging" >&2
     fi
