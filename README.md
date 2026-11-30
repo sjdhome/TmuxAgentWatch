@@ -39,7 +39,12 @@ prompts on the first jump; grant Tmux Agent Watch under Privacy & Security →
 Accessibility). Among multiple terminal windows, the hosting one is
 identified by writing an OSC 2 set-title escape carrying a one-shot token
 directly to the client's tty — only the window rendering that tty picks it
-up — and the previous title is restored right after. Without the
+up — and the previous title is restored right after. The token is matched
+as a title suffix, not by equality (changed 2026-11-30): Ghostty's default
+`bell-features = title` prepends "🔔 " to a surface that rang the bell until
+it regains focus, which made jumps to panes that had just asked for
+attention fall back to app-only activation. That decoration is stripped
+from the restored title, since the terminal re-adds it itself. Without the
 permission, or if the terminal ignores OSC 2, the app is activated without
 raising a specific window. Terminals that put several sessions in tabs of
 one window get the right window, not the right tab.

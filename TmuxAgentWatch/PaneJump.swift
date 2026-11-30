@@ -12,6 +12,32 @@ import ApplicationServices
 import Foundation
 import os
 
+/// Matching rules for the one-shot title token `PaneJump` writes to a client
+/// tty to find its window.
+///
+/// The terminal may decorate the title it publishes: Ghostty prepends "🔔 "
+/// to a surface that rang the bell until it is focused again (its default
+/// `bell-features` includes `title`), which is exactly the state of a pane
+/// whose agent just asked for attention. The token is therefore matched as
+/// a suffix, and the decoration is stripped from the title written back —
+/// the terminal re-adds it itself, so restoring it verbatim would bake a
+/// second copy into the title.
+enum TitleToken {
+    static func isCarried(by title: String?, token: String) -> Bool {
+        title?.hasSuffix(token) ?? false
+    }
+
+    /// The title to write back after a match: `previous` without the
+    /// decoration the terminal put in front of the token.
+    static func titleToRestore(previous: String?, tokenTitle: String?, token: String) -> String {
+        guard let previous else { return "" }
+        guard let tokenTitle, tokenTitle.hasSuffix(token) else { return previous }
+        let decoration = tokenTitle.dropLast(token.count)
+        guard !decoration.isEmpty, previous.hasPrefix(decoration) else { return previous }
+        return String(previous.dropFirst(decoration.count))
+    }
+}
+
 @MainActor
 enum PaneJump {
     private static let logger = Logger(
@@ -158,10 +184,15 @@ enum PaneJump {
         // its window title to the accessibility tree.
         for _ in 0..<20 {
             try? await Task.sleep(for: .milliseconds(50))
-            guard let match = axWindows(of: appElement).first(where: { axTitle(of: $0) == token })
+            guard
+                let match = axWindows(of: appElement).first(where: {
+                    TitleToken.isCarried(by: axTitle(of: $0), token: token)
+                })
             else { continue }
             let previous = previousTitles.first { CFEqual($0.window, match) }?.title
-            _ = writeTitle(previous ?? "", toTTY: clientTTY)
+            let restored = TitleToken.titleToRestore(
+                previous: previous, tokenTitle: axTitle(of: match), token: token)
+            _ = writeTitle(restored, toTTY: clientTTY)
             return match
         }
         _ = writeTitle("", toTTY: clientTTY)
