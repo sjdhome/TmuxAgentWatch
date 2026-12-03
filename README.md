@@ -1,5 +1,10 @@
 # Tmux Agent Watch
 
+> **This repository is archived.** Development continues in
+> [taw-go](https://github.com/sjdhome/taw-go), a Go command-line version with
+> a terminal dashboard and scriptable output, for macOS and Linux. Please use
+> that repository for the latest version and future updates.
+
 A native macOS app that watches your existing tmux server and shows every
 pane running an AI coding agent (Claude Code, Codex, Gemini CLI, pi, and ~20
 others) as a flat list — one row per agent process, carrying its tmux
